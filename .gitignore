@@ -10,12 +10,16 @@ cdg_files/
 **/*.db-wal
 
 # AI Agent files
-# AGENTS.md
-# .agentignore
-# .agents/
+AGENTS.md
+.agentignore
+.agents/
+.codegraph/
+.projectmem/
 .kilo
 .gemini
 .claude
+.cursor/
+.codex/
 
 # Python virtual env
 .venv/
