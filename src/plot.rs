@@ -593,8 +593,8 @@ pub fn plot_candlestick(
                     h,
                     l,
                     c,
-                    green_style.clone(),
-                    red_style.clone(),
+                    green_style,
+                    red_style,
                     6,
                 ))
             } else {
@@ -723,9 +723,9 @@ pub fn print_candlestick_stdout(df: &DataFrame, col: &str, max_width: usize) -> 
             let reset_code = "\x1b[0m";
 
             if in_body {
-                print!("{}{}{}", color_code, "█", reset_code);
+                print!("{}█{}", color_code, reset_code);
             } else if in_wick {
-                print!("{}{}{}", color_code, "│", reset_code);
+                print!("{}│{}", color_code, reset_code);
             } else {
                 print!(" ");
             }

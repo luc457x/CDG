@@ -461,9 +461,7 @@ fn calculate_macd(prices: &[f64]) -> (Vec<Option<f64>>, Vec<Option<f64>>, Vec<Op
             .map(|x| x.unwrap_or(f64::NAN))
             .collect();
         let signal_slice = calculate_ema(&macd_slice, 9);
-        for j in 0..signal_slice.len() {
-            signal_line[start_idx + j] = signal_slice[j];
-        }
+        signal_line[start_idx..(start_idx + signal_slice.len())].copy_from_slice(&signal_slice);
     }
 
     let mut histogram = vec![None; prices.len()];
@@ -558,8 +556,8 @@ fn calculate_atr(
     let mut sum_tr = 0.0;
     let mut has_none = false;
     let mut has_nan = false;
-    for j in 0..period {
-        if let Some(val) = tr[j] {
+    for &item in tr.iter().take(period) {
+        if let Some(val) = item {
             if val.is_nan() {
                 has_nan = true;
             }
@@ -1338,7 +1336,7 @@ mod tests {
         // Bollinger upper > lower for all non-None pairs
         let upper = res.column("bitcoin_bollinger_upper").unwrap().f64().unwrap();
         let lower = res.column("bitcoin_bollinger_lower").unwrap().f64().unwrap();
-        for (u, l) in upper.into_iter().zip(lower.into_iter()) {
+        for (u, l) in upper.into_iter().zip(lower) {
             if let (Some(u), Some(l)) = (u, l) {
                 if u.is_finite() && l.is_finite() {
                     assert!(u >= l, "Bollinger upper ({}) < lower ({})", u, l);
@@ -1352,8 +1350,8 @@ mod tests {
         let macd_hist = res.column("bitcoin_macd_histogram").unwrap().f64().unwrap();
         for ((ml, ms), mh) in macd_line
             .into_iter()
-            .zip(macd_sig.into_iter())
-            .zip(macd_hist.into_iter())
+            .zip(macd_sig)
+            .zip(macd_hist)
         {
             if let (Some(ml), Some(ms), Some(mh)) = (ml, ms, mh) {
                 if ml.is_finite() && ms.is_finite() && mh.is_finite() {
@@ -1541,9 +1539,9 @@ mod tests {
 
         // After full warm-up (EMA26 + EMA9 of MACD = index 33+), all three should be Some(0)
         for i in 33..prices.len() {
-            let ml = macd_line[i].expect(&format!("macd_line None at i={}", i));
-            let ms = signal_line[i].expect(&format!("signal_line None at i={}", i));
-            let mh = histogram[i].expect(&format!("histogram None at i={}", i));
+            let ml = macd_line[i].unwrap_or_else(|| panic!("macd_line None at i={}", i));
+            let ms = signal_line[i].unwrap_or_else(|| panic!("signal_line None at i={}", i));
+            let mh = histogram[i].unwrap_or_else(|| panic!("histogram None at i={}", i));
             assert!(ml.abs() < 1e-9, "MACD line non-zero for constant prices at i={}: {}", i, ml);
             assert!((mh - (ml - ms)).abs() < 1e-9, "hist != line-signal at i={}", i);
         }
@@ -1559,14 +1557,14 @@ mod tests {
         let low: Vec<Option<f64>> = close.iter().map(|&c| Some(c - 1.0)).collect();
         let adx = calculate_adx(&high, &low, &close, 14);
         // First 26 indices (0..=25) should be None
-        for i in 0..26 {
-            assert_eq!(adx[i], None, "expected None at warm-up index {}", i);
+        for (i, &val) in adx.iter().enumerate().take(26) {
+            assert_eq!(val, None, "expected None at warm-up index {}", i);
         }
         // From index 26 onward ADX must be in [0, 100]
-        for i in 26..n {
-            let val = adx[i].expect(&format!("expected Some ADX at i={}", i));
+        for (i, &opt) in adx.iter().enumerate().take(n).skip(26) {
+            let val = opt.unwrap_or_else(|| panic!("expected Some ADX at i={}", i));
             assert!(
-                val >= 0.0 && val <= 100.0,
+                (0.0..=100.0).contains(&val),
                 "ADX out of [0,100] at i={}: {}",
                 i,
                 val
@@ -2089,7 +2087,7 @@ mod tests {
             Series::new("stock_volume", vec![1000.0, 1200.0]),
         ]).unwrap();
 
-        let aligned_no_drop = align_datasets(&crypto_df, &[stock_df.clone()], false).unwrap();
+        let aligned_no_drop = align_datasets(&crypto_df, std::slice::from_ref(&stock_df), false).unwrap();
         assert_eq!(aligned_no_drop.height(), 4);
         
         let stock_col = aligned_no_drop.column("stock").unwrap().f64().unwrap();

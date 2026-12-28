@@ -411,7 +411,7 @@ pub async fn run_pipeline_flow(mut config: PipelineConfig<'_>) -> Result<()> {
             res = join_set.join_next() => {
                 match res {
                     Some(Ok(Ok(Some((df, col_name))))) => {
-                        pb.set_message(format!("Loaded {} rows for {}", df.height(), &col_name));
+                        pb.set_message(format!("Loaded {} rows for {}", df.height(), col_name));
                         currency_dfs.push(df);
                         currency_cols.push(col_name);
                     }
@@ -886,6 +886,7 @@ pub async fn run_pipeline_flow(mut config: PipelineConfig<'_>) -> Result<()> {
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn run_ohlcv_flow(
     cg_client: &api::coingecko::CoinGeckoClient,
     coin: &str,
@@ -1018,6 +1019,7 @@ pub async fn run_ohlcv_flow(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn run_standalone_backtest(
     db_path: &str,
     output_dir: &str,

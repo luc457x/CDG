@@ -125,7 +125,7 @@ fn default_confidence_config() -> ConfidenceConfig {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum CustomStrategyInput {
-    Single(CustomStrategyConfig),
+    Single(Box<CustomStrategyConfig>),
     MultipleList(Vec<CustomStrategyConfig>),
     MultipleMap(HashMap<String, CustomStrategyConfig>),
 }
@@ -134,7 +134,7 @@ pub fn load_custom_strategies(path: &str) -> Result<Vec<CustomStrategyConfig>> {
     let content = std::fs::read_to_string(path)?;
     let input: CustomStrategyInput = serde_json::from_str(&content)?;
     let configs = match input {
-        CustomStrategyInput::Single(cfg) => vec![cfg],
+        CustomStrategyInput::Single(cfg) => vec![*cfg],
         CustomStrategyInput::MultipleList(list) => list,
         CustomStrategyInput::MultipleMap(map) => {
             let mut list = Vec::new();
@@ -473,6 +473,7 @@ fn get_strategy_max_shift(config: &CustomStrategyConfig) -> usize {
     max_shift
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn run_backtest_for_asset(
     df: &DataFrame,
     coin: &str,
@@ -484,7 +485,7 @@ pub fn run_backtest_for_asset(
     days_to_backtest: usize,
     bh_cache: &mut Option<BhCache>,
 ) -> Result<(BacktestMetrics, Vec<f64>, Vec<f64>)> {
-    let display_strat_name = if let Some(ref config) = custom_strat {
+    let display_strat_name = if let Some(config) = custom_strat {
         config.name.clone()
     } else {
         strategy_name.to_string()
@@ -540,13 +541,13 @@ pub fn run_backtest_for_asset(
         }
     }
 
-    let required_cols = if let Some(ref config) = custom_strat {
+    let required_cols = if let Some(config) = custom_strat {
         collect_strategy_columns(config)
     } else {
         std::collections::HashSet::new()
     };
 
-    let max_shift = if let Some(ref config) = custom_strat {
+    let max_shift = if let Some(config) = custom_strat {
         get_strategy_max_shift(config)
     } else {
         0
@@ -558,7 +559,7 @@ pub fn run_backtest_for_asset(
             continue;
         }
         let price_ok = prices[i].is_some();
-        let indicators_ok = if let Some(ref _config) = custom_strat {
+        let indicators_ok = if custom_strat.is_some() {
             let mut all_ok = true;
             for col in &required_cols {
                 if get_df_value(df, col, i, 0, coin).is_err() {
@@ -642,7 +643,7 @@ pub fn run_backtest_for_asset(
         };
         let mut conf_t = 1.0;
 
-        if let Some(ref config) = custom_strat {
+        if let Some(config) = custom_strat {
             let buy_triggered = evaluate_condition(&config.buy_condition, prev_t, df, coin)?;
             let sell_triggered = evaluate_condition(&config.sell_condition, prev_t, df, coin)?;
             let neutral_triggered = if let Some(ref neutral) = config.neutral_condition {
@@ -1038,11 +1039,9 @@ pub fn append_treasury_benchmark(
 
     let tnx_col: Vec<Option<f64>> = df.column("^TNX")?.f64()?.into_iter().collect();
     let mut cum_yield = 1.0f64;
-    for i in (start_idx + 1)..n_rows {
-        if let Some(y) = tnx_col[i] {
-            let daily_y = (y / 100.0) / ann_factor;
-            cum_yield *= 1.0 + daily_y;
-        }
+    for y in tnx_col.iter().take(n_rows).skip(start_idx + 1).copied().flatten() {
+        let daily_y = (y / 100.0) / ann_factor;
+        cum_yield *= 1.0 + daily_y;
     }
     let final_treasury_return = (cum_yield - 1.0) * 100.0;
 
@@ -1071,6 +1070,7 @@ pub fn append_treasury_benchmark(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn backtest_portfolio(
     df: &DataFrame,
     assets: &[String],
@@ -1116,6 +1116,7 @@ pub fn backtest_portfolio(
 
     // Find the first index where close prices > 0.0 and indicator columns are valid (non-null) if they exist
     let mut first_valid_idx = 0;
+    #[allow(clippy::needless_range_loop)]
     for i in 0..n_rows {
         let mut all_valid = true;
         for j in 0..n_assets {

@@ -451,13 +451,13 @@ mod tests {
 
     #[test]
     fn test_cli_parsing_ping() {
-        let args = Cli::try_parse_from(&["cdg", "ping"]).unwrap();
+        let args = Cli::try_parse_from(["cdg", "ping"]).unwrap();
         assert_eq!(args.command, Some(Commands::Ping));
     }
 
     #[test]
     fn test_cli_parsing_run_pipeline() {
-        let args = Cli::try_parse_from(&[
+        let args = Cli::try_parse_from([
             "cdg",
             "run-pipeline",
             "-c",
@@ -481,7 +481,7 @@ mod tests {
 
     #[test]
     fn test_cli_parsing_cache_ttl() {
-        let args = Cli::try_parse_from(&["cdg", "--cache-ttl", "600", "ping"]).unwrap();
+        let args = Cli::try_parse_from(["cdg", "--cache-ttl", "600", "ping"]).unwrap();
         assert_eq!(args.cache_ttl, 600);
         assert_eq!(args.command, Some(Commands::Ping));
     }
@@ -489,7 +489,7 @@ mod tests {
     #[test]
     fn test_dynamic_path_resolution() {
         // Case 1: No values specified -> defaults resolved based on output_dir
-        let args = Cli::try_parse_from(&["cdg", "ping"]).unwrap();
+        let args = Cli::try_parse_from(["cdg", "ping"]).unwrap();
         let output_dir = args.output_dir;
         assert_eq!(output_dir, "cdg_files");
         let db_path = args
@@ -502,7 +502,7 @@ mod tests {
         assert_eq!(output_prefix, "cdg_files/output");
 
         // Case 2: Custom output_dir specified -> defaults resolved based on that dir
-        let args = Cli::try_parse_from(&["cdg", "--output-dir", "custom_dir", "ping"]).unwrap();
+        let args = Cli::try_parse_from(["cdg", "--output-dir", "custom_dir", "ping"]).unwrap();
         let output_dir = args.output_dir;
         assert_eq!(output_dir, "custom_dir");
         let db_path = args
@@ -515,7 +515,7 @@ mod tests {
         assert_eq!(output_prefix, "custom_dir/output");
 
         // Case 3: Explicit db_path and output_prefix specified -> overrides defaults
-        let args = Cli::try_parse_from(&[
+        let args = Cli::try_parse_from([
             "cdg",
             "--output-dir",
             "custom_dir",
@@ -541,11 +541,11 @@ mod tests {
     #[test]
     fn test_raw_format_validation() {
         // Case 1: Default is "json"
-        let args = Cli::try_parse_from(&["cdg", "ping"]).unwrap();
+        let args = Cli::try_parse_from(["cdg", "ping"]).unwrap();
         assert_eq!(args.raw_format, "json");
 
         // Case 2: Custom format works
-        let args = Cli::try_parse_from(&["cdg", "--raw-format", "csv", "ping"]).unwrap();
+        let args = Cli::try_parse_from(["cdg", "--raw-format", "csv", "ping"]).unwrap();
         assert_eq!(args.raw_format, "csv");
 
         // Case 3: Case insensitivity and validation works

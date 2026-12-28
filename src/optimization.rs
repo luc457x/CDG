@@ -370,8 +370,8 @@ mod tests {
         let mut rng = Xorshift::new(42);
         let val1 = rng.next_f64();
         let val2 = rng.next_f64();
-        assert!(val1 >= 0.0 && val1 <= 1.0);
-        assert!(val2 >= 0.0 && val2 <= 1.0);
+        assert!((0.0..=1.0).contains(&val1));
+        assert!((0.0..=1.0).contains(&val2));
         assert_ne!(val1, val2);
     }
 
