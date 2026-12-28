@@ -398,7 +398,7 @@ async fn test_pipeline_flow_e2e_missing_tnx() {
     // Yahoo Tickers, but ^TNX returns 404
     for ticker in &["^GSPC", "^DJI", "^IXIC", "^HSI", "^BVSP"] {
         Mock::given(method("GET"))
-            .and(path(&format!("/{}", ticker)))
+            .and(path(format!("/{}", ticker)))
             .respond_with(ResponseTemplate::new(200).set_body_json(generate_yahoo_json(ticker)))
             .mount(&mock_server)
             .await;
@@ -710,7 +710,7 @@ async fn setup_normal_mocks(server: &wiremock::MockServer) {
     // Yahoo Tickers
     for ticker in &["^GSPC", "^DJI", "^IXIC", "^HSI", "^BVSP", "^TNX"] {
         Mock::given(method("GET"))
-            .and(path(&format!("/{}", ticker)))
+            .and(path(format!("/{}", ticker)))
             .respond_with(ResponseTemplate::new(200).set_body_json(generate_yahoo_json(ticker)))
             .mount(server)
             .await;
@@ -965,11 +965,9 @@ async fn test_pipeline_flow_no_plots() {
                         // also check backtests sub-directory if it exists
                         let backtest_paths = std::fs::read_dir(&sub_path).ok();
                         if let Some(bp) = backtest_paths {
-                            for b_entry in bp {
-                                if let Ok(be) = b_entry {
-                                    if be.path().extension().map(|e| e == "png").unwrap_or(false) {
-                                        png_found = true;
-                                    }
+                            for be in bp.flatten() {
+                                if be.path().extension().map(|e| e == "png").unwrap_or(false) {
+                                    png_found = true;
                                 }
                             }
                         }
